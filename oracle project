@@ -1,0 +1,70 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+data = [
+    ("ham", "Ok, I'll be there in 10 minutes."),
+    ("spam", "WINNER! You have won a free ticket. Text WIN to 12345 now!"),
+    ("ham", "Can you send me the notes from today's class?"),
+    ("spam", "Congratulations! You've been selected for a $1000 Walmart gift card. Claim now."),
+    ("ham", "Don't forget to bring the documents."),
+    ("spam", "Urgent! Your account has been compromised. Reply with password to secure."),
+    ("ham", "Let's catch up this weekend :)"),
+    ("spam", "Cheap meds available without prescription! Visit medshop.example"),
+    ("ham", "Meeting postponed to 3pm, please confirm."),
+    ("spam", "Get 50% off on all orders. Use code SAVE50 at checkout."),
+    ("ham", "Happy birthday! Wish you the best."),
+    ("spam", "You have unpaid invoice. Click http://malicious.link to pay now."),
+    ("ham", "Dinner at my place tonight?"),
+    ("spam", "Earn money from home! No experience required. Sign up now."),
+    ("ham", "I'll call you after my class."),
+    ("spam", "Limited time offer! Lowest prices on flights. Book today.")
+]
+
+
+df = pd.DataFrame(data, columns=['label', 'message'])
+
+
+df['label_num'] = df['label'].map({'ham': 0, 'spam': 1})
+
+
+X_train, X_test, y_train, y_test = train_test_split(
+    df['message'], df['label_num'], test_size=0.3, random_state=42, stratify=df['label_num']
+)
+
+
+model = Pipeline([
+    ('tfidf', TfidfVectorizer(stop_words='english', ngram_range=(1,2))),
+    ('nb', MultinomialNB())
+])
+
+
+model.fit(X_train, y_train)
+
+
+y_pred = model.predict(X_test)
+
+
+print("=== SMS Spam Detection Results ===")
+print(f"Accuracy: {accuracy_score(y_test, y_pred):.3f}")
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred, target_names=['ham', 'spam']))
+print("Confusion Matrix:")
+print(confusion_matrix(y_test, y_pred))
+
+
+sample_messages = [
+    "Free entry in a weekly prize draw to win an iPhone!",
+    "Hey, are we meeting for dinner tonight?",
+    "Your bank account has been suspended, click this link to verify!"
+]
+
+predictions = model.predict(sample_messages)
+
+print("\n=== Sample Predictions ===")
+for msg, pred in zip(sample_messages, predictions):
+    label = "SPAM" if pred == 1 else "HAM"
+    print(f"Message: {msg}\nPredicted Label: {label}\n")
